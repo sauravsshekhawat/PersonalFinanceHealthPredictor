@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  financialProfile FinancialProfile?
+  predictions      Prediction[]
+  goals           Goal[]
+
+  @@map("users")
+}
+
+model FinancialProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  monthlyIncome     Float
+  monthlyExpenses   Float
+  totalDebt         Float?
+  emergencyFund     Float?
+  creditScore       Int?
+  savingsGoal       Float?
+  retirementSavings Float?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditCards CreditCard[]
+  loans       Loan[]
+  expenses    Expense[]
+  incomes     Income[]
+
+  @@map("financial_profiles")
+}
+
+model CreditCard {
+  id           String @id @default(cuid())
+  profileId    String
+  name         String
+  balance      Float
+  creditLimit  Float
+  interestRate Float
+  minPayment   Float
+  dueDate      Int?   // Day of month (1-31)
+
+  profile FinancialProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("credit_cards")
+}
+
+model Loan {
+  id           String    @id @default(cuid())
+  profileId    String
+  name         String
+  type         String    // MORTGAGE, AUTO, STUDENT, PERSONAL, CREDIT_LINE, OTHER
+  balance      Float
+  originalAmount Float
+  interestRate Float
+  monthlyPayment Float
+  remainingTerm Int?    // months remaining
+  dueDate      Int?    // Day of month (1-31)
+
+  profile FinancialProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("loans")
+}
+
+model Income {
+  id          String      @id @default(cuid())
+  profileId   String
+  source      String
+  amount      Float
+  frequency   String      // WEEKLY, BIWEEKLY, MONTHLY, QUARTERLY, ANNUALLY
+  isActive    Boolean     @default(true)
+  description String?
+  createdAt   DateTime    @default(now())
+
+  profile FinancialProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("incomes")
+}
+
+model Expense {
+  id          String      @id @default(cuid())
+  profileId   String
+  category    String
+  amount      Float
+  frequency   String      // WEEKLY, BIWEEKLY, MONTHLY, QUARTERLY, ANNUALLY
+  description String?
+  isFixed     Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  profile FinancialProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("expenses")
+}
+
+model Prediction {
+  id               String         @id @default(cuid())
+  userId           String
+  healthScore      Float
+  distressRisk     String         // LOW, MEDIUM, HIGH, CRITICAL
+  monthsToTrouble  Int?
+  confidence       Float
+  recommendations  String         // JSON array of recommendations
+  modelVersion     String?
+  createdAt        DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("predictions")
+}
+
+model Goal {
+  id              String     @id @default(cuid())
+  userId          String
+  name            String
+  type            String         // EMERGENCY_FUND, DEBT_PAYOFF, SAVINGS, INVESTMENT, RETIREMENT, VACATION, HOME_PURCHASE, OTHER
+  targetAmount    Float
+  currentAmount   Float      @default(0)
+  targetDate      DateTime?
+  priority        String         @default("MEDIUM")    // LOW, MEDIUM, HIGH, CRITICAL
+  status          String         @default("ACTIVE")    // ACTIVE, COMPLETED, PAUSED, CANCELLED
+  description     String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("goals")
+}
+
