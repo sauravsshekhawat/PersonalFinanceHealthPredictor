@@ -15,6 +15,7 @@ export const Dashboard: React.FC = () => {
     savingsRate: 0,
   });
   const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
